@@ -19,6 +19,14 @@ import javax.swing.UIManager;
  * <p>Deve ser executado a partir da raiz do projeto, onde fica a pasta
  * {@code Imagens}.
  *
+ * <h2>Referência</h2>
+ *
+ * <p>SILVA, Luiz Eduardo da. <b>Algoritmo de fotomosaico para imagens
+ * coloridas por morfologia matemática</b>. 1999. Dissertação (Mestrado em
+ * Ciência da Computação) &ndash; Universidade Estadual de Campinas, Campinas,
+ * 1999. Orientador: Neucimar Jerônimo Leite. Disponível em:
+ * <a href="https://repositorio.unicamp.br/acervo/detalhe/175656">https://repositorio.unicamp.br/acervo/detalhe/175656</a>.
+ *
  * @author Luiz Eduardo da Silva
  * @version 2.0 (versão original 1.00, 15 de setembro de 1997)
  */

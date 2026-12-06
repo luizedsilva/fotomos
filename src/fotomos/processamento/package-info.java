@@ -16,5 +16,12 @@
  *
  * <p>{@code MedidaCorrelacao} e {@code AvaliacaoCostura} seguem o padrão
  * <em>Strategy</em>: cada constante do {@code enum} é uma estratégia.
+ *
+ * <p>O método é o descrito na dissertação de mestrado <i>Algoritmo de
+ * fotomosaico para imagens coloridas por morfologia matemática</i> (Luiz
+ * Eduardo da Silva, Unicamp, 1999), disponível em
+ * <a href="https://repositorio.unicamp.br/acervo/detalhe/175656">https://repositorio.unicamp.br/acervo/detalhe/175656</a>.
+ *
+ * @see fotomos.Fotomos
  */
 package fotomos.processamento;

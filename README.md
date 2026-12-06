@@ -94,6 +94,12 @@ javadoc -encoding UTF-8 -charset UTF-8 -d doc -sourcepath src -subpackages fotom
 
 Abra `doc/index.html` no navegador.
 
+## Referência
+
+O método implementado neste programa está descrito em:
+
+> SILVA, Luiz Eduardo da. **Algoritmo de fotomosaico para imagens coloridas por morfologia matemática**. 1999. Dissertação (Mestrado em Ciência da Computação) – Universidade Estadual de Campinas, Campinas, 1999. Orientador: Neucimar Jerônimo Leite. Disponível em: <https://repositorio.unicamp.br/acervo/detalhe/175656>. Acesso em: 6 dez. 2026.
+
 ## Licença
 
 Distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE).
