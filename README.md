@@ -44,3 +44,7 @@ O Code Runner compila todos os arquivos de `src` para `bin` e executa a classe d
 ## Arquivos gerados
 
 Durante o uso, o programa grava `mosaic.ppm` e `correlacao.ppm` no diretório atual.
+
+## Licença
+
+Distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE).
