@@ -1,0 +1,8 @@
+# Classes compiladas
+bin/
+*.class
+
+# Saídas geradas pelo programa ao executar na raiz do projeto
+/mosaic.ppm
+/correlacao.ppm
+Imagens/*.ppm

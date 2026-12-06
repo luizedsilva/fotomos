@@ -1,0 +1,15 @@
+{
+    "java.project.sourcePaths": ["src"],
+    "java.project.outputPath": "bin",
+
+    // Code Runner (extensão "Run Code"):
+    // compila TODOS os fontes de src/ para bin/ e executa a classe do arquivo aberto,
+    // a partir da raiz do projeto (necessário para encontrar ./Imagens).
+    "code-runner.executorMap": {
+        "java": "cd \"$workspaceRoot\" && javac -encoding UTF-8 -d bin -cp \"bin:lib/*\" src/*.java && java -cp \"bin:lib/*\" $fileNameWithoutExt"
+    },
+    "code-runner.fileDirectoryAsCwd": false,
+    "code-runner.runInTerminal": true,
+    "code-runner.saveAllFilesBeforeRun": true,
+    "code-runner.clearPreviousOutput": true
+}
