@@ -1,5 +1,7 @@
 # Fotomos
 
+**Documentação (Javadoc):** https://luizedsilva.github.io/fotomos/
+
 Fotomosaico de imagens multiespectrais usando morfologia matemática, em Java (Swing).
 
 O programa junta duas fotos que se sobrepõem. Ele calcula uma imagem de correlação na região de sobreposição, busca a melhor linha de costura com watershed e reconstrução morfológica (algoritmos de Meyer, aplicados recursivamente) e monta o mosaico ao longo dessa linha.
