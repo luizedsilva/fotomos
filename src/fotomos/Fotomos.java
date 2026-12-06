@@ -11,7 +11,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 /**
- * Fotomosaico de imagens multiespectrais usando morfologia matemática.
+ * Fotomosaico de imagens coloridas usando morfologia matemática.
  *
  * <p>Ponto de entrada da aplicação: cria o modelo, a janela e o controlador
  * (MVC), exibe a tela de abertura e depois a janela principal.
