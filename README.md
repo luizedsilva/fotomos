@@ -88,8 +88,15 @@ A extensão Java do VS Code compila sozinha para `build/vscode`, e não para `bi
 
 ## Documentação (Javadoc)
 
+A documentação é publicada em **https://luizedsilva.github.io/fotomos/** e é atualizada automaticamente a cada push na branch `main`, pelo workflow [`.github/workflows/javadoc.yml`](.github/workflows/javadoc.yml).
+
+Para gerar localmente na pasta `doc`:
+
 ```sh
-javadoc -encoding UTF-8 -charset UTF-8 -d doc -sourcepath src -subpackages fotomos
+javadoc -encoding UTF-8 -charset UTF-8 -docencoding UTF-8 -author -version \
+  -windowtitle "Fotomos" -doctitle "Fotomos &ndash; Fotomosaico por morfologia matemática" \
+  -link https://docs.oracle.com/en/java/javase/21/docs/api/ \
+  -d doc -sourcepath src -subpackages fotomos
 ```
 
 Abra `doc/index.html` no navegador.
