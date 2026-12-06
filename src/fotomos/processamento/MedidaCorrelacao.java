@@ -10,7 +10,7 @@ package fotomos.processamento;
 public enum MedidaCorrelacao {
 
   /** Maior diferença absoluta entre as três bandas (R, G, B). */
-  TRIVIAL("Trivial Correlation Image") {
+  TRIVIAL("Trivial Correlation Image", "Trivial") {
     @Override
     public int diferenca(int rgb1, int rgb2) {
       int r = Math.abs(vermelho(rgb1) - vermelho(rgb2));
@@ -21,7 +21,7 @@ public enum MedidaCorrelacao {
   },
 
   /** Distância euclidiana no espaço RGB (diferença ponderada, Shiren). */
-  PONDERADA("Weighted Correlation Image") {
+  PONDERADA("Weighted Correlation Image", "Weighted") {
     @Override
     public int diferenca(int rgb1, int rgb2) {
       int r = vermelho(rgb1) - vermelho(rgb2);
@@ -32,7 +32,7 @@ public enum MedidaCorrelacao {
   },
 
   /** Distância euclidiana no espaço de cores L*u*v*. */
-  LUV("Weighted Correlation Image using L*u*v*") {
+  LUV("Weighted Correlation Image using L*u*v*", "L*u*v*") {
     @Override
     public int diferenca(int rgb1, int rgb2) {
       double[] c1 = paraLuv(rgb1);
@@ -49,9 +49,20 @@ public enum MedidaCorrelacao {
   private static final double V_LINHA_0 = 0.461;
 
   private final String rotulo;
+  private final String nomeCurto;
 
-  MedidaCorrelacao(String rotulo) {
+  MedidaCorrelacao(String rotulo, String nomeCurto) {
     this.rotulo = rotulo;
+    this.nomeCurto = nomeCurto;
+  }
+
+  /**
+   * Nome curto da medida, para resumos.
+   *
+   * @return o nome curto
+   */
+  public String getNomeCurto() {
+    return nomeCurto;
   }
 
   /**

@@ -6,13 +6,22 @@ import fotomos.processamento.MedidaCorrelacao;
 import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.beans.PropertyChangeEvent;
+import javax.swing.Action;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.ButtonGroup;
+import javax.swing.JButton;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
+import javax.swing.JRadioButtonMenuItem;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
+import javax.swing.JToolBar;
 import javax.swing.WindowConstants;
 
 /**
@@ -20,7 +29,10 @@ import javax.swing.WindowConstants;
  *
  * <p>Reúne num único formulário, em abas, a área de posicionamento das
  * imagens, a imagem de correlação e o mosaico, que na versão original eram
- * três janelas separadas. Embaixo fica a {@link BarraStatus}.
+ * três janelas separadas. Em cima fica a barra de ferramentas, com o botão
+ * <em>Fotomosaic</em>, que executa todo o processo, e um resumo das
+ * configurações selecionadas no menu <em>Settings</em>. Embaixo fica a
+ * {@link BarraStatus}.
  *
  * @author Luiz Eduardo da Silva
  */
@@ -45,10 +57,12 @@ public final class JanelaPrincipal extends JFrame {
   private final PainelPosicionamento painelPosicionamento;
   /** Painel da imagem de correlação. */
   private final PainelImagem painelCorrelacao =
-      new PainelImagem("Use Transformations → Correlation Image");
+      new PainelImagem("Click Fotomosaic to compute the correlation image");
   /** Painel do mosaico. */
   private final PainelImagem painelMosaico =
-      new PainelImagem("Use Transformations → Mosaicking");
+      new PainelImagem("Click Fotomosaic to build the mosaic");
+  /** Resumo das configurações, na barra de ferramentas. */
+  private final JLabel resumoConfiguracao = new JLabel();
 
   /**
    * Cria a janela principal, ainda sem menus e invisível.
@@ -74,19 +88,29 @@ public final class JanelaPrincipal extends JFrame {
     add(new BarraStatus(modelo), BorderLayout.SOUTH);
 
     modelo.addPropertyChangeListener(this::modeloAlterado);
+    atualizarResumo();
     setSize(new Dimension(900, 700));
     setLocationRelativeTo(null);
   }
 
   /**
-   * Monta a barra de menus com as ações do controlador.
+   * Monta a barra de menus e a barra de ferramentas com as ações do
+   * controlador.
    *
    * @param acoes ações oferecidas pelo controlador
    */
-  public void instalarMenus(AcoesMosaico acoes) {
+  public void instalarAcoes(AcoesMosaico acoes) {
+    setJMenuBar(criarMenus(acoes));
+    add(criarBarraFerramentas(acoes), BorderLayout.NORTH);
+  }
+
+  private JMenuBar criarMenus(AcoesMosaico acoes) {
     JMenu imagem = new JMenu("Image");
     imagem.add(acoes.carregarImagem(1));
     imagem.add(acoes.carregarImagem(2));
+    imagem.addSeparator();
+    imagem.add(acoes.executarFotomosaico());
+    imagem.addSeparator();
     JMenu salvar = new JMenu("Save");
     salvar.add(acoes.salvarCorrelacao());
     salvar.add(acoes.salvarMosaico());
@@ -94,29 +118,51 @@ public final class JanelaPrincipal extends JFrame {
     imagem.addSeparator();
     imagem.add(acoes.sair());
 
-    JMenu transformacoes = new JMenu("Transformations");
-    JMenu correlacao = new JMenu("Correlation Image");
+    JMenu configuracoes = new JMenu("Settings");
+    JMenu medidas = new JMenu("Correlation Measure");
+    ButtonGroup grupoMedidas = new ButtonGroup();
     for (MedidaCorrelacao m : MedidaCorrelacao.values()) {
-      correlacao.add(acoes.calcularCorrelacao(m));
+      medidas.add(opcao(acoes.selecionarMedida(m), grupoMedidas));
     }
-    JMenu recursiva = new JMenu("Recursive Reconstruction");
+    JMenu avaliacoes = new JMenu("Recursive Reconstruction Evaluation");
+    ButtonGroup grupoAvaliacoes = new ButtonGroup();
     for (AvaliacaoCostura a : AvaliacaoCostura.values()) {
-      recursiva.add(acoes.reconstruir(a));
+      avaliacoes.add(opcao(acoes.selecionarAvaliacao(a), grupoAvaliacoes));
     }
-    transformacoes.add(correlacao);
-    transformacoes.add(recursiva);
-    transformacoes.add(acoes.montarMosaico());
-
-    JMenu opcoes = new JMenu("Options");
-    opcoes.add(new JCheckBoxMenuItem(acoes.mostrarGrade()));
-    opcoes.add(new JCheckBoxMenuItem(acoes.mostrarCostura()));
-    opcoes.add(acoes.definirJanela());
+    configuracoes.add(medidas);
+    configuracoes.add(avaliacoes);
+    configuracoes.add(acoes.definirJanela());
+    configuracoes.addSeparator();
+    configuracoes.add(new JCheckBoxMenuItem(acoes.mostrarCostura()));
+    configuracoes.add(new JCheckBoxMenuItem(acoes.mostrarGrade()));
 
     JMenuBar barra = new JMenuBar();
     barra.add(imagem);
-    barra.add(transformacoes);
-    barra.add(opcoes);
-    setJMenuBar(barra);
+    barra.add(configuracoes);
+    return barra;
+  }
+
+  private static JRadioButtonMenuItem opcao(Action acao, ButtonGroup grupo) {
+    JRadioButtonMenuItem item = new JRadioButtonMenuItem(acao);
+    grupo.add(item);
+    return item;
+  }
+
+  private JToolBar criarBarraFerramentas(AcoesMosaico acoes) {
+    JToolBar barra = new JToolBar();
+    barra.setFloatable(false);
+    barra.add(acoes.carregarImagem(1));
+    barra.add(acoes.carregarImagem(2));
+    barra.addSeparator();
+    JButton fotomosaico = barra.add(acoes.executarFotomosaico());
+    fotomosaico.setFont(fotomosaico.getFont().deriveFont(Font.BOLD));
+    fotomosaico.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createRaisedBevelBorder(),
+        BorderFactory.createEmptyBorder(4, 16, 4, 16)));
+    barra.addSeparator();
+    barra.add(Box.createHorizontalStrut(4));
+    barra.add(resumoConfiguracao);
+    return barra;
   }
 
   /**
@@ -128,11 +174,22 @@ public final class JanelaPrincipal extends JFrame {
     abas.setSelectedIndex(aba.ordinal());
   }
 
+  private void atualizarResumo() {
+    resumoConfiguracao.setText("<html>Measure: <b>" + modelo.getMedidaCorrelacao().getNomeCurto()
+        + "</b> &nbsp; Evaluation: <b>" + modelo.getAvaliacaoCostura().getNomeCurto()
+        + "</b> &nbsp; Window: <b>" + modelo.getTamanhoJanela()
+        + "</b> &nbsp; Seam: <b>" + (modelo.isMostrarCostura() ? "on" : "off")
+        + "</b></html>");
+    resumoConfiguracao.setToolTipText("<html>" + modelo.getMedidaCorrelacao().getRotulo()
+        + "<br>" + modelo.getAvaliacaoCostura().getRotulo() + "<br>Change in the Settings menu</html>");
+  }
+
   private void modeloAlterado(PropertyChangeEvent e) {
     switch (e.getPropertyName()) {
       case ModeloMosaico.PROP_CORRELACAO ->
           painelCorrelacao.setImagem(modelo.getImagemCorrelacaoExibida());
       case ModeloMosaico.PROP_MOSAICO -> painelMosaico.setImagem(modelo.getMosaico());
+      case ModeloMosaico.PROP_OPCOES -> atualizarResumo();
       case ModeloMosaico.PROP_TAREFA -> setCursor(modelo.isOcupado()
           ? Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR)
           : Cursor.getDefaultCursor());

@@ -2,23 +2,23 @@ package fotomos.controle;
 
 import fotomos.dominio.ImagemRGB;
 import fotomos.io.GravadorImagem;
+import fotomos.io.GravadorImagem.Formato;
 import fotomos.modelo.ModeloMosaico;
 import fotomos.processamento.AvaliacaoCostura;
-import fotomos.processamento.CalculadoraCorrelacao;
 import fotomos.processamento.ImagemCorrelacao;
 import fotomos.processamento.MedidaCorrelacao;
-import fotomos.processamento.MontadorMosaico;
+import fotomos.processamento.ProcessoFotomosaico;
+import fotomos.processamento.ProcessoFotomosaico.Resultado;
 import fotomos.processamento.ReconstrucaoRecursiva;
 import fotomos.visao.AcoesMosaico;
 import fotomos.visao.JanelaPrincipal;
 import java.awt.Point;
 import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import java.util.logging.Level;
@@ -28,18 +28,20 @@ import javax.swing.Action;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.JSpinner;
+import javax.swing.KeyStroke;
 import javax.swing.SpinnerNumberModel;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.filechooser.FileFilter;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
  * Controlador da aplicação (o <em>Controller</em> do padrão MVC).
  *
- * <p>Cria as ações dos menus (padrão <em>Command</em>), executa o
- * processamento em segundo plano com {@link SwingWorker} e grava os
- * resultados no {@link ModeloMosaico}. Também observa o modelo para habilitar
- * ou desabilitar cada ação conforme o estado: por exemplo, a reconstrução só
- * fica disponível depois que a correlação foi calculada.
+ * <p>Cria as ações dos menus e da barra de ferramentas (padrão
+ * <em>Command</em>), executa o fotomosaico em segundo plano com
+ * {@link SwingWorker} e grava os resultados no {@link ModeloMosaico}. Também
+ * observa o modelo para habilitar ou desabilitar cada ação conforme o estado.
  *
  * @author Luiz Eduardo da Silva
  */
@@ -58,12 +60,12 @@ public final class ControladorMosaico implements AcoesMosaico {
   private final Action salvarCorrelacao;
   private final Action salvarMosaico;
   private final Action sair;
-  private final Map<MedidaCorrelacao, Action> correlacoes = new EnumMap<>(MedidaCorrelacao.class);
-  private final Map<AvaliacaoCostura, Action> reconstrucoes = new EnumMap<>(AvaliacaoCostura.class);
-  private final Action montarMosaico;
-  private final Action mostrarGrade;
-  private final Action mostrarCostura;
+  private final Action executarFotomosaico;
+  private final Map<MedidaCorrelacao, Action> medidas = new EnumMap<>(MedidaCorrelacao.class);
+  private final Map<AvaliacaoCostura, Action> avaliacoes = new EnumMap<>(AvaliacaoCostura.class);
   private final Action definirJanela;
+  private final Action mostrarCostura;
+  private final Action mostrarGrade;
 
   private File ultimaPasta = PASTA_IMAGENS.isDirectory() ? PASTA_IMAGENS : new File(".");
 
@@ -77,25 +79,34 @@ public final class ControladorMosaico implements AcoesMosaico {
     this.modelo = modelo;
     this.janela = janela;
 
-    carregarImagem1 = acao("Load Image 1", e -> carregar(1));
-    carregarImagem2 = acao("Load Image 2", e -> carregar(2));
+    carregarImagem1 = acao("Load Image 1...", e -> carregar(1));
+    carregarImagem2 = acao("Load Image 2...", e -> carregar(2));
     salvarCorrelacao = acao("Correlation Image...",
-        e -> salvar(modelo.getImagemCorrelacaoExibida(), "correlacao.ppm"));
-    salvarMosaico = acao("Mosaic Image...", e -> salvar(modelo.getMosaico(), "mosaic.ppm"));
+        e -> salvar(modelo.getImagemCorrelacaoExibida(), "correlacao"));
+    salvarMosaico = acao("Mosaic Image...", e -> salvar(modelo.getMosaico(), "mosaic"));
     sair = acao("Exit", e -> {
       janela.dispose();
       System.exit(0);
     });
+    executarFotomosaico = acao("Fotomosaic", e -> iniciarFotomosaico());
+    executarFotomosaico.putValue(Action.ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0));
+    executarFotomosaico.putValue(Action.SHORT_DESCRIPTION,
+        "Correlation, recursive reconstruction and mosaicking with the selected settings (F5)");
+
     for (MedidaCorrelacao m : MedidaCorrelacao.values()) {
-      correlacoes.put(m, acao(m.getRotulo(), e -> executarCorrelacao(m)));
+      Action a = acao(m.getRotulo(), e -> modelo.setMedidaCorrelacao(m));
+      a.putValue(Action.SELECTED_KEY, m == modelo.getMedidaCorrelacao());
+      medidas.put(m, a);
     }
-    for (AvaliacaoCostura a : AvaliacaoCostura.values()) {
-      reconstrucoes.put(a, acao(a.getRotulo(), e -> executarReconstrucao(a)));
+    for (AvaliacaoCostura av : AvaliacaoCostura.values()) {
+      Action a = acao(av.getRotulo(), e -> modelo.setAvaliacaoCostura(av));
+      a.putValue(Action.SELECTED_KEY, av == modelo.getAvaliacaoCostura());
+      avaliacoes.put(av, a);
     }
-    montarMosaico = acao("Mosaicking", e -> executarMontagem());
+    definirJanela = acao("Correlation Window Size...", e -> perguntarTamanhoJanela());
+    mostrarCostura = alternancia("Show Seam in Mosaic", modelo.isMostrarCostura(),
+        modelo::setMostrarCostura);
     mostrarGrade = alternancia("Show Grid", modelo.isMostrarGrade(), modelo::setMostrarGrade);
-    mostrarCostura = alternancia("Show Seam", modelo.isMostrarCostura(), modelo::setMostrarCostura);
-    definirJanela = acao("Set Window Correlation...", e -> perguntarTamanhoJanela());
 
     modelo.addPropertyChangeListener(e -> atualizarHabilitacao());
     atualizarHabilitacao();
@@ -124,23 +135,23 @@ public final class ControladorMosaico implements AcoesMosaico {
   }
 
   @Override
-  public Action calcularCorrelacao(MedidaCorrelacao medida) {
-    return correlacoes.get(medida);
+  public Action executarFotomosaico() {
+    return executarFotomosaico;
   }
 
   @Override
-  public Action reconstruir(AvaliacaoCostura avaliacao) {
-    return reconstrucoes.get(avaliacao);
+  public Action selecionarMedida(MedidaCorrelacao medida) {
+    return medidas.get(medida);
   }
 
   @Override
-  public Action montarMosaico() {
-    return montarMosaico;
+  public Action selecionarAvaliacao(AvaliacaoCostura avaliacao) {
+    return avaliacoes.get(avaliacao);
   }
 
   @Override
-  public Action mostrarGrade() {
-    return mostrarGrade;
+  public Action definirJanela() {
+    return definirJanela;
   }
 
   @Override
@@ -149,8 +160,8 @@ public final class ControladorMosaico implements AcoesMosaico {
   }
 
   @Override
-  public Action definirJanela() {
-    return definirJanela;
+  public Action mostrarGrade() {
+    return mostrarGrade;
   }
 
   // ---- comandos ----
@@ -173,89 +184,143 @@ public final class ControladorMosaico implements AcoesMosaico {
     }
   }
 
-  private void salvar(ImagemRGB imagem, String nomeSugerido) {
+  /**
+   * Pergunta o nome e o formato (PNG ou PPM) e grava a imagem. O formato vem
+   * da extensão digitada; sem extensão reconhecida, vem do filtro escolhido no
+   * diálogo, e a extensão é acrescentada ao nome.
+   */
+  private void salvar(ImagemRGB imagem, String nomeBase) {
     if (imagem == null) {
       return;
     }
     JFileChooser seletor = new JFileChooser(new File("."));
-    seletor.setSelectedFile(new File(nomeSugerido));
-    seletor.addChoosableFileFilter(new FileNameExtensionFilter("PPM (P3)", "ppm"));
-    seletor.addChoosableFileFilter(new FileNameExtensionFilter("PNG", "png"));
+    seletor.setAcceptAllFileFilterUsed(false);
+    Map<FileFilter, Formato> filtros = new java.util.LinkedHashMap<>();
+    for (Formato f : Formato.values()) {
+      FileFilter filtro = new FileNameExtensionFilter(
+          f.getDescricao() + " (*." + f.getExtensao() + ")", f.getExtensao());
+      filtros.put(filtro, f);
+      seletor.addChoosableFileFilter(filtro);
+    }
+    seletor.setFileFilter(filtros.keySet().iterator().next());
+    seletor.setSelectedFile(new File(nomeBase + "." + Formato.PNG.getExtensao()));
+    // Ao trocar o filtro, troca também a extensão do nome sugerido.
+    seletor.addPropertyChangeListener(JFileChooser.FILE_FILTER_CHANGED_PROPERTY, e -> {
+      Formato f = filtros.get(seletor.getFileFilter());
+      if (f != null) {
+        SwingUtilities.invokeLater(() ->
+            seletor.setSelectedFile(new File(nomeBase + "." + f.getExtensao())));
+      }
+    });
     if (seletor.showSaveDialog(janela) != JFileChooser.APPROVE_OPTION) {
       return;
     }
-    File arquivo = seletor.getSelectedFile();
+
+    File escolhido = seletor.getSelectedFile();
+    Formato formato = Formato.pelaExtensao(escolhido).orElse(null);
+    if (formato == null) {
+      formato = filtros.getOrDefault(seletor.getFileFilter(), Formato.PNG);
+      escolhido = new File(escolhido.getPath() + "." + formato.getExtensao());
+    }
+    File arquivo = escolhido;
     if (arquivo.exists() && JOptionPane.showConfirmDialog(janela,
         arquivo.getName() + " already exists. Overwrite?", "Save",
         JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
       return;
     }
     try {
-      gravador.gravar(imagem, arquivo);
+      gravador.gravar(imagem, arquivo, formato);
       LOG.info(() -> "Imagem gravada em " + arquivo.getAbsolutePath());
     } catch (IOException ex) {
       erro("Could not save " + arquivo.getName(), ex);
     }
   }
 
-  private void executarCorrelacao(MedidaCorrelacao medida) {
+  /**
+   * Executa o fotomosaico completo em segundo plano. Cada resultado aparece
+   * na aba correspondente assim que fica pronto; no fim, a aba do mosaico é
+   * selecionada.
+   */
+  private void iniciarFotomosaico() {
     ImagemRGB img1 = modelo.getImagem(1);
     ImagemRGB img2 = modelo.getImagem(2);
     Point pos1 = modelo.getPosicao(1);
     Point pos2 = modelo.getPosicao(2);
-    CalculadoraCorrelacao calculadora =
-        new CalculadoraCorrelacao(medida, modelo.getTamanhoJanela());
+    ProcessoFotomosaico processo = new ProcessoFotomosaico(modelo.getConfiguracao());
 
-    executarEmSegundoPlano("Computing correlation image...",
-        () -> calculadora.calcular(img1, pos1, img2, pos2),
-        (Optional<ImagemCorrelacao> resultado) -> {
-          if (resultado.isEmpty()) {
-            JOptionPane.showMessageDialog(janela,
-                "The image borders do not cross. Move the images so that they overlap.",
-                "No intersection", JOptionPane.WARNING_MESSAGE);
-            return;
-          }
-          modelo.setCorrelacao(resultado.get());
+    modelo.setCorrelacao(null);
+    modelo.setMosaico(null);
+    modelo.setTarefaEmAndamento("Starting...");
+
+    // Os avisos do processo chegam na thread de trabalho e são repassados à
+    // thread de eventos com invokeLater, na ordem em que acontecem.
+    ProcessoFotomosaico.Observador observador = new ProcessoFotomosaico.Observador() {
+      @Override
+      public void etapaIniciada(String etapa) {
+        SwingUtilities.invokeLater(() -> modelo.setTarefaEmAndamento(etapa));
+      }
+
+      @Override
+      public void correlacaoCalculada(ImagemCorrelacao correlacao) {
+        SwingUtilities.invokeLater(() -> {
+          modelo.setCorrelacao(correlacao);
           janela.mostrarAba(JanelaPrincipal.Aba.CORRELACAO);
         });
+      }
+
+      @Override
+      public void reconstrucaoConcluida(ReconstrucaoRecursiva reconstrucao) {
+        SwingUtilities.invokeLater(() -> modelo.setReconstrucao(reconstrucao));
+      }
+    };
+
+    new SwingWorker<Resultado, Void>() {
+      @Override
+      protected Resultado doInBackground() {
+        return processo.executar(img1, pos1, img2, pos2, observador);
+      }
+
+      @Override
+      protected void done() {
+        modelo.setTarefaEmAndamento(null);
+        try {
+          concluirFotomosaico(get());
+        } catch (ExecutionException ex) {
+          erro("Fotomosaic failed", ex.getCause());
+        } catch (InterruptedException ex) {
+          Thread.currentThread().interrupt();
+        }
+      }
+    }.execute();
   }
 
-  private void executarReconstrucao(AvaliacaoCostura avaliacao) {
-    ImagemCorrelacao correlacao = modelo.getCorrelacao();
-    executarEmSegundoPlano("Recursive reconstruction...",
-        () -> {
-          ReconstrucaoRecursiva r = new ReconstrucaoRecursiva(correlacao);
-          r.executar(avaliacao);
-          return r;
-        },
-        r -> {
-          modelo.setReconstrucao(r);
-          janela.mostrarAba(JanelaPrincipal.Aba.CORRELACAO);
-          if (r.getMelhorLinha() == null) {
-            JOptionPane.showMessageDialog(janela,
-                "No seam line was found.", "Recursive Reconstruction",
-                JOptionPane.WARNING_MESSAGE);
-          }
-        });
-  }
-
-  private void executarMontagem() {
-    ReconstrucaoRecursiva reconstrucao = modelo.getReconstrucao();
-    boolean costura = modelo.isMostrarCostura();
-    executarEmSegundoPlano("Mosaicking...",
-        () -> new MontadorMosaico().montar(reconstrucao.getCorrelacao(),
-            reconstrucao.marcacaoParaMosaico(costura), costura),
-        mosaico -> {
-          modelo.setMosaico(mosaico);
-          janela.mostrarAba(JanelaPrincipal.Aba.MOSAICO);
-        });
+  private void concluirFotomosaico(Resultado resultado) {
+    switch (resultado.situacao()) {
+      case SEM_INTERSECAO -> {
+        janela.mostrarAba(JanelaPrincipal.Aba.IMAGENS);
+        JOptionPane.showMessageDialog(janela,
+            "The image borders do not cross. Move the images so that they overlap.",
+            "No intersection", JOptionPane.WARNING_MESSAGE);
+      }
+      case SEM_COSTURA -> {
+        janela.mostrarAba(JanelaPrincipal.Aba.CORRELACAO);
+        JOptionPane.showMessageDialog(janela,
+            "No seam line was found. Try another evaluation or move the images.",
+            "Fotomosaic", JOptionPane.WARNING_MESSAGE);
+      }
+      case CONCLUIDO -> {
+        modelo.setMosaico(resultado.mosaico());
+        janela.mostrarAba(JanelaPrincipal.Aba.MOSAICO);
+      }
+      default -> throw new IllegalStateException("Situação desconhecida: " + resultado.situacao());
+    }
   }
 
   private void perguntarTamanhoJanela() {
     JSpinner campo = new JSpinner(
         new SpinnerNumberModel(modelo.getTamanhoJanela(), 1, JANELA_MAXIMA, 1));
     int resposta = JOptionPane.showConfirmDialog(janela,
-        new Object[] {"Window Size:", campo}, "Set Window",
+        new Object[] {"Window Size:", campo}, "Correlation Window",
         JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
     if (resposta == JOptionPane.OK_OPTION) {
       modelo.setTamanhoJanela((Integer) campo.getValue());
@@ -265,46 +330,17 @@ public final class ControladorMosaico implements AcoesMosaico {
 
   // ---- infraestrutura ----
 
-  /**
-   * Executa uma tarefa fora da thread de eventos e entrega o resultado nela.
-   * Enquanto a tarefa roda, o modelo fica ocupado e as ações de processamento
-   * ficam desabilitadas.
-   */
-  private <T> void executarEmSegundoPlano(String descricao, Callable<T> tarefa,
-      Consumer<T> aoConcluir) {
-    modelo.setTarefaEmAndamento(descricao);
-    new SwingWorker<T, Void>() {
-      @Override
-      protected T doInBackground() throws Exception {
-        return tarefa.call();
-      }
-
-      @Override
-      protected void done() {
-        modelo.setTarefaEmAndamento(null);
-        try {
-          aoConcluir.accept(get());
-        } catch (ExecutionException ex) {
-          erro(descricao + " failed", ex.getCause());
-        } catch (InterruptedException ex) {
-          Thread.currentThread().interrupt();
-        }
-      }
-    }.execute();
-  }
-
   private void atualizarHabilitacao() {
     boolean livre = !modelo.isOcupado();
     carregarImagem1.setEnabled(livre);
     carregarImagem2.setEnabled(livre);
-    salvarCorrelacao.setEnabled(modelo.getImagemCorrelacaoExibida() != null);
-    salvarMosaico.setEnabled(modelo.getMosaico() != null);
-    boolean podeCorrelacionar = livre && modelo.temAsDuasImagens();
-    correlacoes.values().forEach(a -> a.setEnabled(podeCorrelacionar));
-    boolean podeReconstruir = livre && modelo.getCorrelacao() != null;
-    reconstrucoes.values().forEach(a -> a.setEnabled(podeReconstruir));
-    montarMosaico.setEnabled(livre && modelo.temLinhaCostura());
+    executarFotomosaico.setEnabled(livre && modelo.temAsDuasImagens());
+    salvarCorrelacao.setEnabled(livre && modelo.getImagemCorrelacaoExibida() != null);
+    salvarMosaico.setEnabled(livre && modelo.getMosaico() != null);
+    medidas.values().forEach(a -> a.setEnabled(livre));
+    avaliacoes.values().forEach(a -> a.setEnabled(livre));
     definirJanela.setEnabled(livre);
+    mostrarCostura.setEnabled(livre);
   }
 
   private void erro(String mensagem, Throwable causa) {

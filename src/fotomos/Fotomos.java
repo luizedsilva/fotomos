@@ -46,7 +46,7 @@ public final class Fotomos {
       }
       ModeloMosaico modelo = new ModeloMosaico();
       JanelaPrincipal janela = new JanelaPrincipal(modelo);
-      janela.instalarMenus(new ControladorMosaico(modelo, janela));
+      janela.instalarAcoes(new ControladorMosaico(modelo, janela));
       TelaAbertura.exibir(TELA_ABERTURA, TEMPO_ABERTURA_MS, () -> janela.setVisible(true));
     });
   }

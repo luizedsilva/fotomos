@@ -6,15 +6,19 @@ O programa junta duas fotos que se sobrepõem. Ele calcula uma imagem de correla
 
 ## Uso
 
-Tudo acontece numa única janela, com três abas:
-
-- **Images**: carregue as duas imagens (menu *Image → Load Image 1/2*) e posicione uma sobre a outra.
-  - Arraste as imagens com o mouse.
-  - As setas movem a imagem 2 um pixel por vez; *Page Up*, *Page Down*, *Home* e *End* movem a imagem 1.
-- **Correlation Image**: resultado de *Transformations → Correlation Image* e, depois, de *Recursive Reconstruction*. As linhas de costura encontradas aparecem em preto e a melhor em vermelho.
-- **Mosaic**: resultado de *Transformations → Mosaicking*. Com *Options → Show Seam* ligado, a costura aparece em vermelho e a borda da sobreposição em azul.
-
-Cada etapa só fica disponível depois da anterior. O processamento roda em segundo plano, com o progresso na barra de status. *Image → Save* grava a imagem de correlação ou o mosaico em PPM (P3) ou PNG; o formato segue a extensão do nome do arquivo.
+1. Carregue as duas imagens (botões *Load Image 1* e *Load Image 2*, ou menu *Image*) e posicione uma sobre a outra na aba **Images**.
+   - Arraste as imagens com o mouse.
+   - As setas movem a imagem 2 um pixel por vez; *Page Up*, *Page Down*, *Home* e *End* movem a imagem 1.
+2. Escolha as configurações no menu **Settings**. A barra de ferramentas mostra um resumo das escolhas atuais.
+   - **Correlation Measure**: trivial, ponderada ou L\*u\*v\*.
+   - **Recursive Reconstruction Evaluation**: uma das quatro fórmulas de avaliação das linhas de costura.
+   - **Correlation Window Size**: lado da janela de suavização da correlação.
+   - **Show Seam in Mosaic**: desenha a costura (vermelho) e a borda da sobreposição (azul) no mosaico.
+   - **Show Grid**: grade de posicionamento na aba Images.
+3. Clique em **Fotomosaic** (ou pressione *F5*). O processo inteiro roda em segundo plano, com o andamento na barra de status:
+   - a correlação, depois as linhas de costura encontradas (pretas) e a melhor (vermelha) aparecem na aba **Correlation Image**;
+   - no fim, o mosaico aparece na aba **Mosaic**.
+4. Grave os resultados em *Image → Save → Correlation Image* ou *Mosaic Image*. O formato padrão é **PNG**, e também é possível gravar em **PPM (P3)**. Escolha o formato no diálogo ou digite a extensão no nome do arquivo.
 
 ## Estrutura do código
 
@@ -34,7 +38,8 @@ Padrões de projeto usados:
 - **MVC**: `ModeloMosaico` (modelo), pacote `visao` (visão) e `ControladorMosaico` (controlador).
 - **Observer**: o modelo dispara `PropertyChangeEvent` e os componentes da visão se redesenham quando ele muda.
 - **Strategy**: `MedidaCorrelacao` (trivial, ponderada, L\*u\*v\*) e `AvaliacaoCostura` (as quatro fórmulas de avaliação da costura). Cada constante do `enum` é uma estratégia.
-- **Command**: cada item de menu é uma `Action` do Swing, que também controla se o item está habilitado.
+- **Facade**: `ProcessoFotomosaico` executa correlação, reconstrução recursiva e montagem numa só chamada, avisando um observador a cada etapa.
+- **Command**: cada item de menu e botão é uma `Action` do Swing, que também controla se o item está habilitado.
 
 Outras pastas:
 

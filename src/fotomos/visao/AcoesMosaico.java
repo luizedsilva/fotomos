@@ -5,8 +5,9 @@ import fotomos.processamento.MedidaCorrelacao;
 import javax.swing.Action;
 
 /**
- * Ações que a janela principal oferece nos menus (padrão <em>Command</em>:
- * cada {@link Action} encapsula um comando e controla se está habilitado).
+ * Ações que a janela principal oferece nos menus e na barra de ferramentas
+ * (padrão <em>Command</em>: cada {@link Action} encapsula um comando e
+ * controla se está habilitado).
  *
  * <p>É implementada pelo controlador. Assim a visão não depende do
  * controlador, apenas deste contrato.
@@ -24,14 +25,14 @@ public interface AcoesMosaico {
   Action carregarImagem(int numero);
 
   /**
-   * Grava a imagem de correlação exibida.
+   * Grava a imagem de correlação exibida, em PNG ou PPM.
    *
    * @return a ação
    */
   Action salvarCorrelacao();
 
   /**
-   * Grava o mosaico.
+   * Grava o mosaico, em PNG ou PPM.
    *
    * @return a ação
    */
@@ -45,35 +46,37 @@ public interface AcoesMosaico {
   Action sair();
 
   /**
-   * Calcula a imagem de correlação com a medida dada.
+   * Executa o fotomosaico completo (correlação, reconstrução recursiva e
+   * montagem) com as configurações selecionadas.
    *
-   * @param medida medida de diferença entre pixels
    * @return a ação
    */
-  Action calcularCorrelacao(MedidaCorrelacao medida);
+  Action executarFotomosaico();
 
   /**
-   * Executa a reconstrução recursiva com a avaliação dada.
+   * Seleciona a medida de correlação. A ação usa {@link Action#SELECTED_KEY}
+   * e serve para um botão de opção (as medidas são mutuamente exclusivas).
    *
-   * @param avaliacao forma de avaliar as linhas de costura
+   * @param medida medida que a ação seleciona
    * @return a ação
    */
-  Action reconstruir(AvaliacaoCostura avaliacao);
+  Action selecionarMedida(MedidaCorrelacao medida);
 
   /**
-   * Monta o mosaico ao longo da melhor linha de costura.
+   * Seleciona a avaliação das linhas de costura. A ação usa
+   * {@link Action#SELECTED_KEY} e serve para um botão de opção.
    *
+   * @param avaliacao avaliação que a ação seleciona
    * @return a ação
    */
-  Action montarMosaico();
+  Action selecionarAvaliacao(AvaliacaoCostura avaliacao);
 
   /**
-   * Liga ou desliga a grade de posicionamento. A ação usa
-   * {@link Action#SELECTED_KEY} e serve para uma caixa de seleção.
+   * Define o tamanho da janela de suavização da correlação.
    *
    * @return a ação
    */
-  Action mostrarGrade();
+  Action definirJanela();
 
   /**
    * Liga ou desliga a exibição da costura no mosaico. A ação usa
@@ -84,9 +87,10 @@ public interface AcoesMosaico {
   Action mostrarCostura();
 
   /**
-   * Define o tamanho da janela de suavização da correlação.
+   * Liga ou desliga a grade de posicionamento. A ação usa
+   * {@link Action#SELECTED_KEY} e serve para uma caixa de seleção.
    *
    * @return a ação
    */
-  Action definirJanela();
+  Action mostrarGrade();
 }

@@ -16,7 +16,7 @@ import fotomos.dominio.Ponto;
 public enum AvaliacaoCostura {
 
   /** Média dos valores: <code>1/n &Sigma; f(x<sub>i</sub>)</code>. */
-  MEDIA("with 1/n Σ f(x_i)") {
+  MEDIA("with 1/n Σ f(x_i)", "Σf/n") {
     @Override
     float calcular(Estatisticas e) {
       return (float) e.soma / e.quantidade;
@@ -27,7 +27,7 @@ public enum AvaliacaoCostura {
    * Média dividida pela variação total:
    * <code>1/n &Sigma; f(x<sub>i</sub>) / &Sigma; |f(x<sub>i</sub>) - f(x<sub>i-1</sub>)|</code>.
    */
-  MEDIA_POR_VARIACAO("with 1/n Σ f(x_i) / Σ |f(x_i)-f(x_(i-1))|") {
+  MEDIA_POR_VARIACAO("with 1/n Σ f(x_i) / Σ |f(x_i)-f(x_(i-1))|", "Σf/n / Σ|Δf|") {
     @Override
     float calcular(Estatisticas e) {
       if (e.somaDiferencas == 0) {
@@ -38,7 +38,7 @@ public enum AvaliacaoCostura {
   },
 
   /** Inverso da amplitude: <code>1 / (MAX - MIN)</code>. */
-  INVERSO_AMPLITUDE("with 1 / (MAX - MIN)") {
+  INVERSO_AMPLITUDE("with 1 / (MAX - MIN)", "1/(MAX−MIN)") {
     @Override
     float calcular(Estatisticas e) {
       return (float) 1 / (e.maximo - e.minimo);
@@ -46,7 +46,7 @@ public enum AvaliacaoCostura {
   },
 
   /** Média dividida pela amplitude: <code>1/n &Sigma; f(x<sub>i</sub>) / (MAX - MIN)</code>. */
-  MEDIA_POR_AMPLITUDE("with 1/n Σ f(x_i) / (MAX - MIN)") {
+  MEDIA_POR_AMPLITUDE("with 1/n Σ f(x_i) / (MAX - MIN)", "Σf/n / (MAX−MIN)") {
     @Override
     float calcular(Estatisticas e) {
       if (e.maximo - e.minimo == 0) {
@@ -57,9 +57,20 @@ public enum AvaliacaoCostura {
   };
 
   private final String rotulo;
+  private final String nomeCurto;
 
-  AvaliacaoCostura(String rotulo) {
+  AvaliacaoCostura(String rotulo, String nomeCurto) {
     this.rotulo = rotulo;
+    this.nomeCurto = nomeCurto;
+  }
+
+  /**
+   * Nome curto da avaliação, para resumos.
+   *
+   * @return o nome curto
+   */
+  public String getNomeCurto() {
+    return nomeCurto;
   }
 
   /**

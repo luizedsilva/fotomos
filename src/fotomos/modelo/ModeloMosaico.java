@@ -1,7 +1,10 @@
 package fotomos.modelo;
 
 import fotomos.dominio.ImagemRGB;
+import fotomos.processamento.AvaliacaoCostura;
 import fotomos.processamento.ImagemCorrelacao;
+import fotomos.processamento.MedidaCorrelacao;
+import fotomos.processamento.ProcessoFotomosaico;
 import fotomos.processamento.ReconstrucaoRecursiva;
 import java.awt.Point;
 import java.beans.PropertyChangeListener;
@@ -26,7 +29,7 @@ public final class ModeloMosaico {
   public static final String PROP_IMAGENS = "imagens";
   /** Uma das imagens mudou de posição. */
   public static final String PROP_POSICOES = "posicoes";
-  /** A grade ou a exibição da costura foi ligada ou desligada. */
+  /** Uma das configurações ou opções de exibição mudou. */
   public static final String PROP_OPCOES = "opcoes";
   /** A imagem de correlação exibida mudou. */
   public static final String PROP_CORRELACAO = "correlacao";
@@ -44,6 +47,8 @@ public final class ModeloMosaico {
   private boolean mostrarGrade;
   private boolean mostrarCostura;
   private int tamanhoJanela = 1;
+  private MedidaCorrelacao medidaCorrelacao = MedidaCorrelacao.TRIVIAL;
+  private AvaliacaoCostura avaliacaoCostura = AvaliacaoCostura.MEDIA;
   private ImagemCorrelacao correlacao;
   private ReconstrucaoRecursiva reconstrucao;
   private ImagemRGB imagemCorrelacaoExibida;
@@ -193,6 +198,55 @@ public final class ModeloMosaico {
     }
     tamanhoJanela = tamanho;
     suporte.firePropertyChange(PROP_OPCOES, null, null);
+  }
+
+  /**
+   * Medida de diferença usada no cálculo da correlação.
+   *
+   * @return a medida selecionada
+   */
+  public MedidaCorrelacao getMedidaCorrelacao() {
+    return medidaCorrelacao;
+  }
+
+  /**
+   * Seleciona a medida de diferença usada no cálculo da correlação.
+   *
+   * @param medida a nova medida
+   */
+  public void setMedidaCorrelacao(MedidaCorrelacao medida) {
+    medidaCorrelacao = medida;
+    suporte.firePropertyChange(PROP_OPCOES, null, null);
+  }
+
+  /**
+   * Avaliação das linhas de costura usada na reconstrução recursiva.
+   *
+   * @return a avaliação selecionada
+   */
+  public AvaliacaoCostura getAvaliacaoCostura() {
+    return avaliacaoCostura;
+  }
+
+  /**
+   * Seleciona a avaliação das linhas de costura usada na reconstrução
+   * recursiva.
+   *
+   * @param avaliacao a nova avaliação
+   */
+  public void setAvaliacaoCostura(AvaliacaoCostura avaliacao) {
+    avaliacaoCostura = avaliacao;
+    suporte.firePropertyChange(PROP_OPCOES, null, null);
+  }
+
+  /**
+   * Reúne as configurações atuais para executar o fotomosaico.
+   *
+   * @return as configurações selecionadas
+   */
+  public ProcessoFotomosaico.Configuracao getConfiguracao() {
+    return new ProcessoFotomosaico.Configuracao(medidaCorrelacao, avaliacaoCostura,
+        tamanhoJanela, mostrarCostura);
   }
 
   // ---- resultados ----
