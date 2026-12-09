@@ -53,6 +53,21 @@ Outras pastas:
 
 - JDK 17 ou mais recente (testado com OpenJDK 21)
 
+## Compilação e execução com Ant
+
+O projeto tem um `build.xml` para o [Apache Ant](https://ant.apache.org/). Na raiz do projeto:
+
+```sh
+ant            # compila e executa (alvo padrão)
+ant compile    # só compila, de src para bin
+ant run        # compila e executa fotomos.Fotomos
+ant jar        # gera dist/fotomos.jar executável (java -jar dist/fotomos.jar)
+ant javadoc    # gera a documentação em doc
+ant clean      # apaga bin e dist
+```
+
+Use `ant -p` para listar os alvos.
+
 ## Compilação e execução pelo terminal
 
 Execute os comandos **a partir da raiz do projeto**: o programa procura a pasta `Imagens` no diretório atual.

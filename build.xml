@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Build do Fotomos com Apache Ant.
+
+  Alvos principais:
+    ant            compila e executa (alvo padrão: run)
+    ant compile    compila os fontes de src para bin
+    ant run        compila e executa fotomos.Fotomos
+    ant jar        gera dist/fotomos.jar (executável)
+    ant javadoc    gera a documentação em doc
+    ant clean      apaga bin e dist
+
+  Execute a partir da raiz do projeto: o programa procura a pasta Imagens
+  no diretório atual.
+-->
+<project name="fotomos" default="run" basedir=".">
+
+    <property name="src.dir"     value="src"/>
+    <property name="bin.dir"     value="bin"/>
+    <property name="lib.dir"     value="lib"/>
+    <property name="doc.dir"     value="doc"/>
+    <property name="dist.dir"    value="dist"/>
+    <property name="main.class"  value="fotomos.Fotomos"/>
+    <property name="java.release" value="17"/>
+
+    <path id="lib.classpath">
+        <fileset dir="${lib.dir}" includes="**/*.jar" erroronmissingdir="false"/>
+    </path>
+
+    <path id="run.classpath">
+        <pathelement location="${bin.dir}"/>
+        <path refid="lib.classpath"/>
+    </path>
+
+    <target name="clean" description="Apaga as classes compiladas e o jar">
+        <delete dir="${bin.dir}"/>
+        <delete dir="${dist.dir}"/>
+    </target>
+
+    <target name="compile" description="Compila os fontes de src para bin">
+        <mkdir dir="${bin.dir}"/>
+        <javac srcdir="${src.dir}" destdir="${bin.dir}"
+               encoding="UTF-8" release="${java.release}"
+               includeantruntime="false" debug="true">
+            <classpath refid="lib.classpath"/>
+            <compilerarg value="-Xlint:unchecked"/>
+        </javac>
+    </target>
+
+    <target name="run" depends="compile" description="Compila e executa o programa">
+        <java classname="${main.class}" fork="true" dir="${basedir}" failonerror="true">
+            <classpath refid="run.classpath"/>
+        </java>
+    </target>
+
+    <target name="jar" depends="compile" description="Gera dist/fotomos.jar executável">
+        <mkdir dir="${dist.dir}"/>
+        <jar destfile="${dist.dir}/fotomos.jar" basedir="${bin.dir}">
+            <manifest>
+                <attribute name="Main-Class" value="${main.class}"/>
+            </manifest>
+        </jar>
+    </target>
+
+    <target name="javadoc" description="Gera a documentação (Javadoc) em doc">
+        <javadoc destdir="${doc.dir}" sourcepath="${src.dir}" packagenames="fotomos.*"
+                 encoding="UTF-8" charset="UTF-8" docencoding="UTF-8"
+                 author="true" version="true"
+                 windowtitle="Fotomos"
+                 doctitle="Fotomos &amp;ndash; Fotomosaico por morfologia matemática">
+            <link href="https://docs.oracle.com/en/java/javase/21/docs/api/"/>
+        </javadoc>
+    </target>
+
+</project>

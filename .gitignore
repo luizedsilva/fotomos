@@ -1,6 +1,7 @@
 # Classes compiladas
 bin/
 build/
+dist/
 doc/
 *.class
 
