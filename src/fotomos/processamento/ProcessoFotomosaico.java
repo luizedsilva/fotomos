@@ -127,9 +127,24 @@ public final class ProcessoFotomosaico {
     }
 
     observador.etapaIniciada("Mosaicking...");
-    boolean costura = configuracao.mostrarCostura();
-    ImagemRGB mosaico = new MontadorMosaico()
-        .montar(correlacao, reconstrucao.marcacaoParaMosaico(costura), costura);
+    ImagemRGB mosaico = montarMosaico(correlacao, reconstrucao, configuracao.mostrarCostura());
     return new Resultado(Situacao.CONCLUIDO, correlacao, reconstrucao, mosaico);
+  }
+
+  /**
+   * Monta o mosaico ao longo da melhor linha de costura de uma reconstrução
+   * já executada. Serve também para remontar o mosaico quando só a exibição
+   * da costura muda, sem refazer a correlação nem a reconstrução.
+   *
+   * @param correlacao     imagem de correlação usada na reconstrução
+   * @param reconstrucao   reconstrução com a melhor linha de costura
+   * @param mostrarCostura se a costura deve aparecer no mosaico
+   * @return a imagem do mosaico
+   * @throws IllegalStateException se a reconstrução não tiver linha de costura
+   */
+  public static ImagemRGB montarMosaico(ImagemCorrelacao correlacao,
+      ReconstrucaoRecursiva reconstrucao, boolean mostrarCostura) {
+    return new MontadorMosaico().montar(correlacao,
+        reconstrucao.marcacaoParaMosaico(mostrarCostura), mostrarCostura);
   }
 }

@@ -168,7 +168,7 @@ public final class ModeloMosaico {
   }
 
   /**
-   * Define se a linha de costura deve aparecer no próximo mosaico.
+   * Define se a linha de costura deve aparecer no mosaico.
    *
    * @param mostrar {@code true} para mostrar
    */

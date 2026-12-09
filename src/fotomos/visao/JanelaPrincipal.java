@@ -10,12 +10,10 @@ import java.awt.Font;
 import java.beans.PropertyChangeEvent;
 import javax.swing.Action;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
-import javax.swing.JCheckBoxMenuItem;
+import javax.swing.JCheckBox;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JRadioButtonMenuItem;
@@ -30,9 +28,10 @@ import javax.swing.WindowConstants;
  * <p>Reúne num único formulário, em abas, a área de posicionamento das
  * imagens, a imagem de correlação e o mosaico, que na versão original eram
  * três janelas separadas. Em cima fica a barra de ferramentas, com o botão
- * <em>Fotomosaic</em>, que executa todo o processo, e um resumo das
- * configurações selecionadas no menu <em>Settings</em>. Embaixo fica a
- * {@link BarraStatus}.
+ * <em>Fotomosaic</em>, que executa todo o processo, e as caixas que mostram
+ * ou escondem a linha de costura e a grade. Embaixo fica a
+ * {@link BarraStatus}, com o resumo das configurações do menu
+ * <em>Settings</em>.
  *
  * @author Luiz Eduardo da Silva
  */
@@ -61,8 +60,6 @@ public final class JanelaPrincipal extends JFrame {
   /** Painel do mosaico. */
   private final PainelImagem painelMosaico =
       new PainelImagem("Click Fotomosaic to build the mosaic");
-  /** Resumo das configurações, na barra de ferramentas. */
-  private final JLabel resumoConfiguracao = new JLabel();
 
   /**
    * Cria a janela principal, ainda sem menus e invisível.
@@ -88,7 +85,6 @@ public final class JanelaPrincipal extends JFrame {
     add(new BarraStatus(modelo), BorderLayout.SOUTH);
 
     modelo.addPropertyChangeListener(this::modeloAlterado);
-    atualizarResumo();
     setSize(new Dimension(900, 700));
     setLocationRelativeTo(null);
   }
@@ -132,9 +128,6 @@ public final class JanelaPrincipal extends JFrame {
     configuracoes.add(medidas);
     configuracoes.add(avaliacoes);
     configuracoes.add(acoes.definirJanela());
-    configuracoes.addSeparator();
-    configuracoes.add(new JCheckBoxMenuItem(acoes.mostrarCostura()));
-    configuracoes.add(new JCheckBoxMenuItem(acoes.mostrarGrade()));
 
     JMenuBar barra = new JMenuBar();
     barra.add(imagem);
@@ -160,9 +153,15 @@ public final class JanelaPrincipal extends JFrame {
         BorderFactory.createRaisedBevelBorder(),
         BorderFactory.createEmptyBorder(4, 16, 4, 16)));
     barra.addSeparator();
-    barra.add(Box.createHorizontalStrut(4));
-    barra.add(resumoConfiguracao);
+    barra.add(caixaSelecao(acoes.mostrarCostura()));
+    barra.add(caixaSelecao(acoes.mostrarGrade()));
     return barra;
+  }
+
+  private static JCheckBox caixaSelecao(Action acao) {
+    JCheckBox caixa = new JCheckBox(acao);
+    caixa.setFocusable(false);
+    return caixa;
   }
 
   /**
@@ -174,22 +173,11 @@ public final class JanelaPrincipal extends JFrame {
     abas.setSelectedIndex(aba.ordinal());
   }
 
-  private void atualizarResumo() {
-    resumoConfiguracao.setText("<html>Measure: <b>" + modelo.getMedidaCorrelacao().getNomeCurto()
-        + "</b> &nbsp; Evaluation: <b>" + modelo.getAvaliacaoCostura().getNomeCurto()
-        + "</b> &nbsp; Window: <b>" + modelo.getTamanhoJanela()
-        + "</b> &nbsp; Seam: <b>" + (modelo.isMostrarCostura() ? "on" : "off")
-        + "</b></html>");
-    resumoConfiguracao.setToolTipText("<html>" + modelo.getMedidaCorrelacao().getRotulo()
-        + "<br>" + modelo.getAvaliacaoCostura().getRotulo() + "<br>Change in the Settings menu</html>");
-  }
-
   private void modeloAlterado(PropertyChangeEvent e) {
     switch (e.getPropertyName()) {
       case ModeloMosaico.PROP_CORRELACAO ->
           painelCorrelacao.setImagem(modelo.getImagemCorrelacaoExibida());
       case ModeloMosaico.PROP_MOSAICO -> painelMosaico.setImagem(modelo.getMosaico());
-      case ModeloMosaico.PROP_OPCOES -> atualizarResumo();
       case ModeloMosaico.PROP_TAREFA -> setCursor(modelo.isOcupado()
           ? Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR)
           : Cursor.getDefaultCursor());

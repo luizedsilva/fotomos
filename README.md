@@ -11,11 +11,13 @@ O programa junta duas fotos que se sobrepõem. Ele calcula uma imagem de correla
 1. Carregue as duas imagens (botões *Load Image 1* e *Load Image 2*, ou menu *Image*) e posicione uma sobre a outra na aba **Images**.
    - Arraste as imagens com o mouse.
    - As setas movem a imagem 2 um pixel por vez; *Page Up*, *Page Down*, *Home* e *End* movem a imagem 1.
-2. Escolha as configurações no menu **Settings**. A barra de ferramentas mostra um resumo das escolhas atuais.
+2. Escolha as configurações no menu **Settings**. A barra de status mostra um resumo das escolhas atuais (medida, avaliação e janela).
    - **Correlation Measure**: trivial, ponderada ou L\*u\*v\*.
    - **Recursive Reconstruction Evaluation**: uma das quatro fórmulas de avaliação das linhas de costura.
    - **Correlation Window Size**: lado da janela de suavização da correlação.
-   - **Show Seam in Mosaic**: desenha a costura (vermelho) e a borda da sobreposição (azul) no mosaico.
+
+   Na barra de ferramentas da janela principal ficam as caixas de seleção:
+   - **Show Seam**: desenha a costura (vermelho) e a borda da sobreposição (azul) no mosaico.
    - **Show Grid**: grade de posicionamento na aba Images.
 3. Clique em **Fotomosaic** (ou pressione *F5*). O processo inteiro roda em segundo plano, com o andamento na barra de status:
    - a correlação, depois as linhas de costura encontradas (pretas) e a melhor (vermelha) aparecem na aba **Correlation Image**;

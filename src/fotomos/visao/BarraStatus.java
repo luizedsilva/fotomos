@@ -11,8 +11,10 @@ import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 
 /**
- * Barra de status: nome e posição de cada imagem e, durante o processamento,
- * a tarefa em andamento com uma barra de progresso indeterminada.
+ * Barra de status: nome e posição de cada imagem, resumo das configurações
+ * (medida de correlação, avaliação da costura e janela) e, durante o
+ * processamento, a tarefa em andamento com uma barra de progresso
+ * indeterminada.
  *
  * @author Luiz Eduardo da Silva
  */
@@ -23,6 +25,8 @@ public final class BarraStatus extends JPanel {
   private final transient ModeloMosaico modelo;
   /** Nome e posição das imagens. */
   private final JLabel imagens = new JLabel();
+  /** Medida de correlação, avaliação da costura e tamanho da janela. */
+  private final JLabel configuracao = new JLabel();
   /** Descrição da tarefa em andamento. */
   private final JLabel tarefa = new JLabel();
   /** Progresso indeterminado, visível durante uma tarefa. */
@@ -45,16 +49,23 @@ public final class BarraStatus extends JPanel {
     progresso.setIndeterminate(true);
     progresso.setVisible(false);
 
-    add(imagens, BorderLayout.CENTER);
+    configuracao.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createMatteBorder(0, 1, 0, 1, getForeground().brighter()),
+        BorderFactory.createEmptyBorder(0, 8, 0, 8)));
+
+    add(imagens, BorderLayout.WEST);
+    add(configuracao, BorderLayout.CENTER);
     add(direita, BorderLayout.EAST);
 
     modelo.addPropertyChangeListener(this::modeloAlterado);
     atualizarImagens();
+    atualizarConfiguracao();
   }
 
   private void modeloAlterado(PropertyChangeEvent e) {
     switch (e.getPropertyName()) {
       case ModeloMosaico.PROP_IMAGENS, ModeloMosaico.PROP_POSICOES -> atualizarImagens();
+      case ModeloMosaico.PROP_OPCOES -> atualizarConfiguracao();
       case ModeloMosaico.PROP_TAREFA -> {
         String descricao = modelo.getTarefaEmAndamento();
         tarefa.setText(descricao == null ? "" : descricao);
@@ -68,6 +79,15 @@ public final class BarraStatus extends JPanel {
 
   private void atualizarImagens() {
     imagens.setText(descrever(1) + "      " + descrever(2));
+  }
+
+  private void atualizarConfiguracao() {
+    configuracao.setText("<html>Measure: <b>" + modelo.getMedidaCorrelacao().getNomeCurto()
+        + "</b> &nbsp; Evaluation: <b>" + modelo.getAvaliacaoCostura().getNomeCurto()
+        + "</b> &nbsp; Window: <b>" + modelo.getTamanhoJanela() + "</b></html>");
+    configuracao.setToolTipText("<html>" + modelo.getMedidaCorrelacao().getRotulo()
+        + "<br>" + modelo.getAvaliacaoCostura().getRotulo()
+        + "<br>Change in the Settings menu</html>");
   }
 
   private String descrever(int numero) {

@@ -104,8 +104,10 @@ public final class ControladorMosaico implements AcoesMosaico {
       avaliacoes.put(av, a);
     }
     definirJanela = acao("Correlation Window Size...", e -> perguntarTamanhoJanela());
-    mostrarCostura = alternancia("Show Seam in Mosaic", modelo.isMostrarCostura(),
-        modelo::setMostrarCostura);
+    mostrarCostura = alternancia("Show Seam", modelo.isMostrarCostura(), mostrar -> {
+      modelo.setMostrarCostura(mostrar);
+      remontarMosaico();
+    });
     mostrarGrade = alternancia("Show Grid", modelo.isMostrarGrade(), modelo::setMostrarGrade);
 
     modelo.addPropertyChangeListener(e -> atualizarHabilitacao());
@@ -314,6 +316,19 @@ public final class ControladorMosaico implements AcoesMosaico {
       }
       default -> throw new IllegalStateException("Situação desconhecida: " + resultado.situacao());
     }
+  }
+
+  /**
+   * Remonta o mosaico exibido com a opção atual de mostrar a costura. Usa a
+   * correlação e a reconstrução já calculadas, então é rápido e roda na
+   * própria thread de eventos.
+   */
+  private void remontarMosaico() {
+    if (modelo.getMosaico() == null || !modelo.temLinhaCostura()) {
+      return;
+    }
+    modelo.setMosaico(ProcessoFotomosaico.montarMosaico(modelo.getCorrelacao(),
+        modelo.getReconstrucao(), modelo.isMostrarCostura()));
   }
 
   private void perguntarTamanhoJanela() {
